@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenLiftLab 电梯实验平台</title>
+    <link rel="stylesheet" href="/lab.css" />
+    <link rel="icon" href="/icon.svg" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap navrow">
+        <a href="#lab" class="brand"><img src="/icon.svg" alt="" />OpenLift<span>Lab</span></a>
+        <nav>
+          <a href="#lab">群控实验</a><a href="#test">单梯验收</a><a href="#grade">客流评分</a
+          ><a href="#code">接入算法</a>
+        </nav>
+        <span class="network"><i></i><span id="online">连接中</span></span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1 id="title">群控实验</h1>
+          <span id="badge" class="badge">本机仿真</span>
+        </div>
+        <div class="tools" id="toolbar">
+          <b id="clock">00:00:00</b><button id="reset" title="从零重置" aria-label="重置">↺</button>
+          <select id="speed" aria-label="回放倍率">
+            <option value="1">1 ×</option>
+            <option value="2">2 ×</option>
+            <option value="5">5 ×</option>
+            <option value="10">10 ×</option>
+            <option value="20">20 ×</option>
+            <option value="50">50 ×</option>
+          </select>
+          <button id="toggle" class="primary">暂停</button
+          ><button id="step" title="推进 50 ms">单步</button><button id="scoreNow">本轮评分</button>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <div id="shell">
+        <div id="workspace">
+          <section id="live">
+            <div id="stats" class="panel stats"></div>
+            <article class="panel stageCard">
+              <div class="bar">
+                <h2><i class="signal"></i>井道监控</h2>
+                <div class="segments" id="modes">
+                  <button data-view="shaft" class="on">井道</button
+                  ><button data-view="lobby">层站</button><button data-view="cab">随梯</button
+                  ><button data-view="plan">二维</button>
+                </div>
+              </div>
+              <div id="cars"></div>
+              <div id="stage">
+                <canvas id="plant" tabindex="0" aria-label="三维电梯模型"></canvas>
+                <div id="map" hidden></div>
+                <div id="levels"></div>
+                <div id="cameras">
+                  <button data-cam="wide" title="放大画面">⛶</button
+                  ><button data-cam="all" title="全楼">全楼</button
+                  ><button data-cam="in" title="拉近">＋</button
+                  ><button data-cam="out" title="拉远">−</button
+                  ><button data-cam="home" title="复位">↺</button>
+                </div>
+                <div id="camTag"></div>
+                <span id="camHint">拖动旋转　滚轮缩放　双击随梯</span>
+              </div>
+              <div id="sensors"></div>
+            </article>
+            <article class="panel">
+              <div class="bar">
+                <h2>运行记录</h2>
+                <a id="trace" href="/download/trace" hidden>导出 50 ms 信号</a
+                ><a href="/download/demand">导出本轮名单</a>
+              </div>
+              <div id="events"></div>
+            </article>
+          </section>
+          <section id="test" hidden>
+            <article class="panel">
+              <div class="bar">
+                <h2>单梯功能验收</h2>
+                <button class="primary" id="runTest">运行 8 项测试</button>
+              </div>
+              <p class="muted">
+                用右侧算法和设备参数独立运行，每项从一层开始。通过条件包括正确服务、平层开门、故障保护和最终关门。点击测试项可查看时序。
+              </p>
+              <div class="info" id="testSummary"></div>
+              <div id="checks"></div>
+              <div class="row">
+                <button id="debug">进入单梯调试</button
+                ><a href="/download/result" class="download" hidden>导出验收记录</a>
+              </div>
+            </article>
+            <article class="panel">
+              <h2>怎样定位不通过的动作</h2>
+              <p>
+                先进入单梯调试，在“轿厢控制”中发出内选、外呼或注入光幕遮挡。暂停后点“单步”观察 50 ms
+                的信号变化。可从运行记录下载最近 60,000 帧。
+              </p>
+              <p>
+                选择“手动控制”可以自行发出行驶和开关门动作。验收需要自动算法，选“接入算法”查看控制器示例。
+              </p>
+            </article>
+          </section>
+          <section id="grade" hidden>
+            <article class="panel">
+              <div class="bar">
+                <h2>完整客流试验</h2>
+                <button class="primary" id="gradeRun">开始独立评分</button>
+              </div>
+              <p class="muted">
+                从同一初始状态分别运行顺向集选和参评算法。试验使用右侧配置，不复制临时按键和故障。对当前调试名单评分请在群控实验中点“本轮评分”。
+              </p>
+              <div class="info" id="gradeStatus">
+                设置客流和算法后即可开始。不会影响正在调试的电梯。
+              </div>
+              <div id="report" hidden>
+                <div class="scoreblock">
+                  <div>
+                    <div id="scoreLabel"></div>
+                    <strong id="total"></strong><small> / 100</small>
+                  </div>
+                  <div id="breakdown"></div>
+                </div>
+                <p class="muted" id="manifest"></p>
+                <div class="chartHead">
+                  <h3>候梯队列</h3>
+                  <span><i></i>基准　<i></i>参评</span>
+                </div>
+                <div id="graph"></div>
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>指标</th>
+                        <th>顺向集选</th>
+                        <th>参评算法</th>
+                        <th>变化</th>
+                      </tr>
+                    </thead>
+                    <tbody id="results"></tbody>
+                  </table>
+                </div>
+                <div class="row">
+                  <a class="btn download" hidden href="/download/result">下载完整报告 ZIP</a
+                  ><small>原始名单、逐人结果、排队曲线与 JSON</small>
+                </div>
+              </div>
+            </article>
+            <article class="panel">
+              <h2>评分规则 <small>OpenLiftLab 1.0</small></h2>
+              <p>
+                按同一批乘客算分。未完成全部运送、未在时限内关门、控制器超时或非法指令均记 0
+                分。时限由基准提前确定。平台评分只适用于本地算法比较。
+              </p>
+              <div id="formula">
+                <div>平均候梯 <b>30</b><code>30 / (1 + W / 60)</code></div>
+                <div>候梯 P95 <b>15</b><code>15 / (1 + P95 / 90)</code></div>
+                <div>长等待 <b>15</b><code>15 × (1 − 超过 60 秒占比)</code></div>
+                <div>平均总出行 <b>20</b><code>20 / (1 + T / 120)</code></div>
+                <div>估算电耗 <b>20</b><code>20 / (1 + E / (4 × 基准电耗))</code></div>
+              </div>
+              <p class="muted">
+                时间单位为秒，电耗单位为
+                Wh。总出行包括候梯与乘梯。得分只宜在相同楼宇和名单下比较。试验报告可用于核对原始值。
+              </p>
+            </article>
+          </section>
+        </div>
+        <aside id="sidebar">
+          <article class="panel">
+            <div class="bar">
+              <h2>实验设置</h2>
+              <small id="cfgHint"></small>
+            </div>
+            <form id="config">
+              <div class="fields">
+                <label
+                  >电梯数量<input
+                    type="number"
+                    id="carsN"
+                    min="1"
+                    max="128"
+                    value="3"
+                    required /></label
+                ><label
+                  >楼层数量<input type="number" id="floorsN" min="2" max="500" value="10" required
+                /></label>
+                <label class="both">控制算法<select id="policy"></select></label>
+                <label class="both scene">客流来源<select id="scene"></select></label>
+                <label class="gen scene"
+                  >乘客总数<input id="count" type="number" value="120" min="1" max="20000" required
+                /></label>
+                <label class="seed scene"
+                  >随机种子<input id="seed" type="number" value="25" min="0" required
+                /></label>
+              </div>
+              <div class="scene" id="fileRow" hidden>
+                <label>本地 CSV<input type="file" id="csv" accept=".csv,text/csv" /></label
+                ><small
+                  >time_s 或 timestamp，origin，destination，kg。缺失体重按 75
+                  kg。文件仅在本机读取。</small
+                >
+              </div>
+              <p class="hint scene" id="sceneHint"></p>
+              <details id="more">
+                <summary>运动参数与初始状态</summary>
+                <div class="fields">
+                  <label
+                    >载重 / kg<input
+                      type="number"
+                      id="capacity"
+                      min="1"
+                      value="800"
+                      required /></label
+                  ><label
+                    >起始层<input type="number" id="start" value="1" min="1" required
+                  /></label>
+                  <label
+                    >速度 / m/s<input
+                      id="vmax"
+                      type="number"
+                      step=".01"
+                      min=".1"
+                      max="30"
+                      value="2.5"
+                      required
+                  /></label>
+                  <label
+                    >层高 / m<input
+                      id="height"
+                      type="number"
+                      step=".01"
+                      min="2"
+                      max="12"
+                      value="3.42"
+                      required
+                  /></label>
+                  <label
+                    >加速度 / m/s²<input
+                      id="accel"
+                      type="number"
+                      step=".01"
+                      min=".1"
+                      max="6"
+                      value="1.2"
+                      required
+                  /></label>
+                  <label
+                    >门机单程 / s<input
+                      id="doorTime"
+                      type="number"
+                      step=".01"
+                      min=".2"
+                      max="8"
+                      value=".85"
+                      required
+                  /></label>
+                  <label
+                    >停留 / s<input
+                      id="dwell"
+                      type="number"
+                      step=".05"
+                      min=".5"
+                      max="30"
+                      value="2.2"
+                      required
+                  /></label>
+                  <label class="gen scene"
+                    >时段 / s<input
+                      id="duration"
+                      type="number"
+                      min="1"
+                      max="604800"
+                      value="320"
+                      required
+                  /></label>
+                </div>
+              </details>
+              <button class="primary block" id="apply" type="submit">应用并重开实验</button>
+            </form>
+          </article>
+          <article id="controls" class="panel">
+            <div class="bar">
+              <h2 id="carTitle">轿厢控制</h2>
+              <button class="light" id="addRider">添加乘客</button>
+            </div>
+            <div class="line">
+              <label>楼层<select id="floor"></select></label><button id="inside">内选</button
+              ><button id="up">↑ 外呼</button><button id="down">↓ 外呼</button>
+            </div>
+            <div class="line" id="doors">
+              <button data-door="open">开门</button><button data-door="close">关门</button
+              ><button data-door="hold">保持开门</button>
+            </div>
+            <div class="line" id="manual" hidden>
+              <button id="go">驶往所选层并开门</button><button id="park">仅平层</button>
+            </div>
+            <div class="controlread" id="carInfo"></div>
+            <label>故障与检修<select id="fault"></select></label>
+            <div id="pending"></div>
+          </article>
+          <article class="panel" id="sideInfo">
+            <h3>接入自己的算法</h3>
+            <p id="algostate">启动时可加载 Python 插件，也可接入 C++、Rust 等语言的本地程序。</p>
+            <a href="#code">查看示例和接口 →</a>
+          </article>
+        </aside>
+      </div>
+      <section id="code" hidden>
+        <article class="panel">
+          <h2>把自己的算法放进同一套试验</h2>
+          <p>
+            在项目根目录打开终端，复制 examples/my_controller.py 并修改 decide。若使用 Windows
+            免安装包，把 python -m openlift 替换成
+            .\OpenLiftLab.exe。仅加载你信任的本地代码，插件拥有当前用户的系统权限。
+          </p>
+          <h3>01　启动与测试</h3>
+          <pre>
+python -m openlift serve --plugin examples/my_controller.py --open
+python -m openlift test --plugin examples/single_controller.py
+python -m openlift score --plugin examples/my_controller.py --csv examples/trips.csv --out output/run1</pre
+          >
+          <p>
+            在设置中选“我的算法”，应用后进入实时调试。单梯验收、完整评分会各自启动新的实例。控制器只能看到已经到达的外呼和已登梯的内选。
+          </p>
+          <h3>02　最小 Python 示例</h3>
+          <pre>
+def decide(frame):
+    for c in frame["cars"]:
+        if not c["available"] or c["phase"] != "idle":
+            continue
+        if c["inside"]:
+            return [{"car": c["id"], "target": c["inside"][0]}]
+        if frame["calls"]:
+            call = frame["calls"][0]
+            return [{"car": c["id"], "target": call["floor"],
+                     "direction": call["direction"]}]
+    return []</pre
+          >
+          <h3>03　其他语言</h3>
+          <p>
+            用 --program 指定本地可执行文件。标准输入每行一个 JSON 状态，标准输出每行一个 JSON
+            动作数组，记得刷新输出。可选动作有
+            go、park、open、hold、close。完整字段、故障处理、评分公式和复现实验见仓库文档。
+          </p>
+          <a
+            class="btn"
+            href="https://github.com/wxyAlkl/OpenLiftLab/blob/main/docs/API.md"
+            target="_blank"
+            rel="noopener"
+            >查看接口定义</a
+          >
+        </article>
+      </section>
+      <footer>
+        <span>OpenLiftLab 1.0　教学仿真，禁止用于真实电梯控制</span
+        ><a href="https://github.com/wxyAlkl/LiftLab-Peak-Research" target="_blank" rel="noopener"
+          >调度论文与复现实验 ↗</a
+        >
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <form id="passenger">
+        <div class="bar">
+          <h2>添加乘客</h2>
+          <button type="button" id="dismiss" aria-label="取消">×</button>
+        </div>
+        <div class="fields">
+          <label>出发层<input type="number" min="1" value="1" required id="origin" /></label
+          ><label>目的层<input type="number" min="1" required id="destination" /></label>
+          <label>人数<input type="number" min="1" max="500" value="1" required id="riders" /></label
+          ><label
+            >单人体重 / kg<input type="number" min="1" value="75" required id="weight"
+          /></label>
+        </div>
+        <p id="dialogError" role="alert"></p>
+        <button class="primary block">加入当前客流</button>
+      </form>
+    </dialog>
+    <div id="progress" hidden><span id="msg"></span><button id="cancel">取消试验</button></div>
+  </body>
+</html>
