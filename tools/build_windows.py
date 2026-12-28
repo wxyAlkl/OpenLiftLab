@@ -17,8 +17,8 @@ def main():
         raise SystemExit("Build the executable on Windows.")
     work = BASE / "build"
     work.mkdir(exist_ok=True)
-    dest = BASE / "dist"
-    dest.mkdir(exist_ok=True)
+    dest = BASE / "dist" / "v2.0.0"
+    dest.mkdir(parents=True, exist_ok=True)
     folder = dest / "OpenLiftLab"
     if folder.exists():
         raise SystemExit(
@@ -60,6 +60,14 @@ def main():
                 str(folder),
                 "--add-data",
                 str(BASE / "web") + ":web",
+                "--add-data",
+                str(BASE / "study" / "model.json") + ":study",
+                "--add-data",
+                str(BASE / "study" / "dashboard.json") + ":study",
+                "--add-data",
+                str(BASE / "study" / "measurements.csv") + ":study",
+                "--add-data",
+                str(BASE / "study" / "external" / "matched.csv") + ":study/external",
                 "--hidden-import",
                 "statistics",
                 "--hidden-import",
@@ -78,6 +86,9 @@ def main():
         "README.md",
         "docs/API.md",
         "docs/SCORING.md",
+        "docs/RESEARCH.md",
+        "study/PROTOCOL.md",
+        "study/model.json",
         "web/vendor/THREE-LICENSE.txt",
         "examples/my_controller.py",
         "examples/single_controller.py",
@@ -100,14 +111,17 @@ def main():
             licenses = prefix / "pkgs" / meta.stem / "info" / "licenses"
             if licenses.is_dir():
                 shutil.copytree(licenses, folder / "licenses" / part, dirs_exist_ok=True)
-    for path in (BASE / "docs").glob("*.png"):
-        shutil.copy2(path, folder / "docs" / path.name)
+    for name in ("lab.png", "research.png"):
+        shutil.copy2(BASE / "docs" / name, folder / "docs" / name)
+    (folder / "Run-Research.cmd").write_text(
+        '@echo off\ncd /d "%~dp0"\nOpenLiftLab.exe serve --research-page --open --port 8775\nif errorlevel 1 pause\n',
+        encoding="ascii",
+    )
     (folder / "Run-My-Controller.cmd").write_text(
         '@echo off\ncd /d "%~dp0"\nOpenLiftLab.exe serve --plugin examples/my_controller.py --open --port 8773\nif errorlevel 1 pause\n',
         encoding="ascii",
     )
-    for path in (BASE / "docs").glob("*.txt"):
-        shutil.copy2(path, folder / "docs" / path.name)
+
     archive = dest / "OpenLiftLab-Windows-x64.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for file in folder.rglob("*"):

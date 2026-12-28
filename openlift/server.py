@@ -14,6 +14,7 @@ from .controllers import LABELS
 from .engine import Plant, FAULTS
 from .evaluate import acceptance, evaluate, archive
 from .traffic import inputs, SCENES, schedule_csv, csv_bytes
+from .research_runner import ResearchSession
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 STATIC = {
@@ -23,6 +24,9 @@ STATIC = {
         for k in [
             "lab.css",
             "app.js",
+            "research.html",
+            "research.js",
+            "research.css",
             "elevator3d.js",
             "vendor/three.module.min.js",
             "vendor/THREE-LICENSE.txt",
@@ -69,6 +73,7 @@ def guard(spec):
 class Lab:
     def __init__(self, registry):
         self.registry = registry
+        self.research = ResearchSession(registry)
         self.lock = threading.RLock()
         self.jobs = threading.Lock()
         self.done = threading.Event()
@@ -316,6 +321,31 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(f.read_bytes(), TYPES[f.suffix])
         if p == "/api/state":
             return self.respond(lab.state())
+        if p == "/download/v2-plugins":
+            f = WEB.parent / "study" / "external" / "matched.csv"
+            if not f.is_file():
+                return self.send_error(404)
+            return self.respond(
+                f.read_bytes(), "text/csv; charset=utf-8", filename="OpenLiftLab-2.0-three-car.csv"
+            )
+        if p == "/api/v2/job":
+            return self.respond(lab.research.job)
+        if p in ("/api/v2/validation", "/download/v2-study"):
+            study = WEB.parent / "study"
+            if p.startswith("/download"):
+                return self.respond(
+                    (study / "measurements.csv").read_bytes(),
+                    "text/csv; charset=utf-8",
+                    filename="OpenLiftLab-2.0-measurements.csv",
+                )
+            return self.respond((study / "dashboard.json").read_bytes())
+        if p == "/download/v2":
+            with lab.research.lock:
+                if lab.research.payload is None:
+                    return self.respond({"error": "尚无科研报告"}, code=404)
+                return self.respond(
+                    lab.research.payload, "application/zip", filename="OpenLiftLab-2.0-report.zip"
+                )
         if p == "/api/meta":
             return self.respond(
                 dict(
@@ -350,13 +380,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.check_local():
             return
-        if self.path != "/api/command":
+        if self.path not in ("/api/command", "/api/v2/run", "/api/v2/cancel"):
             return self.send_error(404)
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 4_000_000 or self.headers.get_content_type() != "application/json":
                 raise ValueError("仅接收小于 4 MB 的 JSON")
             obj = json.loads(self.rfile.read(n))
+            if self.path == "/api/v2/run":
+                self.server.lab.research.start(obj)
+                return self.respond({"ok": True})
+            if self.path == "/api/v2/cancel":
+                self.server.lab.research.cancel.set()
+                return self.respond({"ok": True})
             self.server.lab.post(obj)
             self.respond({"ok": True})
         except (
@@ -371,10 +407,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond({"error": str(e)[:300]}, code=400)
 
 
-def serve(registry, port, launch):
+def serve(registry, port, launch, research_page=False):
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as http:
         lab = http.lab = Lab(registry)
         url = f"http://127.0.0.1:{http.server_port}/"
+        if research_page:
+            url += "research.html"
         print("OpenLiftLab  " + url + "   Ctrl+C 停止", flush=True)
         threading.Thread(target=lab.loop, daemon=True).start()
         if launch:
@@ -398,5 +436,6 @@ def serve(registry, port, launch):
         finally:
             lab.done.set()
             lab.cancel.set()
+            lab.research.cancel.set()
             with lab.lock:
                 lab.plant.close()

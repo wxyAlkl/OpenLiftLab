@@ -17,7 +17,7 @@ const clock = (t) =>
     .join(':');
 const palette = ['#2362df', '#008c7a', '#8953cf', '#c67b10', '#d34b71', '#2581ae'];
 const tone = (id) => palette[(id - 1) % palette.length];
-const name = { lab: '群控实验', test: '单梯验收', grade: '客流评分', code: '接入算法' };
+const name = { lab: '群控实验', test: '单梯验收', grade: '客流评分 V1.0', code: '接入算法' };
 let meta,
   state,
   tab = 'lab',

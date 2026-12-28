@@ -1,8 +1,31 @@
-# OpenLiftLab 电梯算法实验平台
+# OpenLiftLab 2.0 电梯算法实验平台
 
 用 Python 或自己的本地程序编写控制器，在同一套仿真中做单梯验收、群控调试和完整客流评分。无需博途、WinCC、EET 或实体 PLC。控制端只使用 Python 标准库，浏览器使用随包提供的 Three.js。
 
-[下载 Windows x64 免安装版](https://github.com/wxyAlkl/OpenLiftLab/releases/latest/download/OpenLiftLab-Windows-x64.zip)　[控制器 API](docs/API.md)　[评分与数据](docs/SCORING.md)　[配套调度研究](https://github.com/wxyAlkl/LiftLab-Peak-Research)
+[Windows 免安装包](https://github.com/wxyAlkl/OpenLiftLab/releases/download/v2.0.0/OpenLiftLab-Windows-x64.zip)　[交互报告 HTML](https://github.com/wxyAlkl/OpenLiftLab/releases/download/v2.0.0/OpenLiftLab-V2-Report.html)　[控制器 API](docs/API.md)　[V2 方法](docs/RESEARCH.md)　[实验数据与复现](study/README.md)　[配套论文与 MPC 插件](https://github.com/wxyAlkl/LiftLab-Peak-Research)
+
+## V2.0 科研评测
+
+Windows 解压后双击 `Run-Research.cmd`，打开 [本机科研页](http://127.0.0.1:8775/research.html)。其他系统可运行 `python -m openlift serve --research-page --port 8775 --open`。普通实验台顶部也有“科研 V2”入口。下载离线交互报告后可直接浏览已发布的验证结果，无需安装或运行本地服务。
+
+![独立验证结果与三目标 Pareto 前沿](docs/research.png)
+
+1. 在“独立验证”中对比 6 种策略，切换场景、楼宇规模和目标，点选图中的算法或排名查看得分来源。主试验涵盖 332 批名单、3,984 次回放。校准与验证使用互不重叠的种子。
+2. “三梯扩展”在相同的 56 批三梯输入中另测两款未参与拟合的 MPC。高峰 MPC 得 58.64 分，原 MPC 得 57.03 分，均在默认三目标前沿。更多数据见[实验结果](study/README.md)。
+3. “新建算法对照”可调整设备参数、上传逐人 CSV，或按 S16 调查分布重建。每种策略运行正常与首梯停用 60 秒两个工况，可下载逐人、逐项和时延数据。选用单批只是诊断，完整排名请运行固定套件。
+4. V2 的 100 分是相对刻度，顺向集选通常接近 52.5 分。[V1.0 评分](docs/SCORING.md) 继续使用原 `score` 命令和网页“评分 V1”，两版不可横比。需要原始二进制可下载 [v1.0.0](https://github.com/wxyAlkl/OpenLiftLab/releases/tag/v1.0.0)。
+
+在根目录用以下命令运行 V2。默认比较全部六种内置策略，注册插件时还会加入 custom。报告写入指定目录，单批含逐人明细，多批含分层区间、敏感性和逐批测量。自定义程序只应来自可信来源。
+
+```shell
+python -m openlift research --scene pulse --count 120 --duration 360 --seed 210400 --out output/pulse
+python -m openlift research --scene mixed --cars 5 --floors 18 --repeat 8 --policies nearest,relay,zone --out output/repeated
+python -m openlift research --csv examples/trips.csv --plugin examples/my_controller.py --policies collective,relay,custom --axes wait,energy --out output/compare
+python -m openlift research --suite --out output/full
+python -m openlift research --suite --suite-cars 3 --plugin ../LiftLab-Peak-Research/openlift_peak.py --policies collective,custom --out output/three
+```
+
+`--suite` 按已登记的 152 批验证输入重新计算，包含 S16 时需要联网读取固定调查资料，或另传 `--data-dir local` 提供原始文件。按三梯筛选时仅运行 56 批。默认 V2 结果写入 `output/research`。单批可以指定任意两个或更多不同的指标作为前沿维度。指标键为 wait、ride、p95、cvar、excess、energy、deadhead、clear、p99_ms、recovery。
 
 ![三梯十层实时实验界面](docs/lab.png)
 
@@ -21,7 +44,7 @@ python -m openlift serve --port 8773 --plugin examples/my_controller.py --open
 
 1. **单梯验收** 选择控制器并运行 8 项测试，展开每项查看到站与门机时序。点“进入单梯调试”可手动添加呼叫、乘客和故障，暂停后逐步执行，导出 50 ms 的单梯信号。
 2. **群控实验** 填写电梯数量、楼层数量、载重、速度、层高、加速度、门机时间和起始层。点“应用并重开实验”。可切换井道、层站、随梯或二维监控。点击三维厅门旁的箭头会登记外呼。“添加乘客”才会产生乘客。
-3. **客流评分** 选择同一楼宇的逐人 CSV、S16 调查分布重建或合成客流，点“开始独立评分”。程序分别跑完顺向集选和参评算法，输出 100 分制成绩。点“本轮评分”则使用当前实验中包含人工添加乘客的名单。临时按键、检修和故障不复制到评分环节。
+3. **评分 V1** 选择同一楼宇的逐人 CSV、S16 调查分布重建或合成客流，点“开始独立评分”。程序分别跑完顺向集选和参评算法，输出 V1 成绩。点“本轮评分”则使用当前实验中包含人工添加乘客的名单。临时按键、检修和故障不复制到评分环节。
 4. **复核** 下载 ZIP，核对两版的逐人候梯、乘梯、能耗、时序和原始名单。同一份名单可重复导入其他控制器。成绩仅适合同一场景和设备条件下的比较。
 
 ## 换成自己的算法
@@ -51,6 +74,6 @@ python -B -m unittest discover -s tests
 node tests/animation.mjs
 ```
 
-第二行仅用于三维插值测试，需要 Node.js 22.7 或更高版本。生成 Windows 版时另需 PyInstaller 6，在 Windows x64 上用干净的构建目录运行 `python tools/build_windows.py`。该步骤生成 `dist/OpenLiftLab-Windows-x64.zip`。
+第二行仅用于三维插值测试，需要 Node.js 22.7 或更高版本。生成 Windows 版时另需 PyInstaller 6，在 Windows x64 上用干净的构建目录运行 `python tools/build_windows.py`。该步骤生成 `dist/v2.0.0/OpenLiftLab-Windows-x64.zip`。
 
 原始代码采用 [MIT 许可](LICENSE)。Three.js r169 按其 [MIT 许可](web/vendor/THREE-LICENSE.txt) 随包发布。第三方数据的权利归原作者所有。

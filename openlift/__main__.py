@@ -21,14 +21,24 @@ def main(argv=None):
         return 0
     p = argparse.ArgumentParser(prog="openlift")
     p.add_argument(
-        "task", choices=("serve", "score", "test", "generate", "s16"), nargs="?", default="serve"
+        "task",
+        choices=("serve", "score", "research", "test", "generate", "s16"),
+        nargs="?",
+        default="serve",
     )
     p.add_argument("--port", type=int, default=8771)
     p.add_argument("--open", action="store_true", help="启动时打开浏览器")
     p.add_argument("--no-open", action="store_true")
     for name, default in asdict(Building()).items():
         p.add_argument("--" + name.replace("_", "-"), type=type(default), default=default)
-    p.add_argument("--scene", choices=list(SCENES), default="pulse")
+    p.add_argument("--scene", choices=list(SCENES) + ["lunch", "stress"], default="pulse")
+    p.add_argument("--research-page", action="store_true", help="服务启动时打开 V2 科研评测页")
+    p.add_argument("--policies", help="V2 逗号分隔的算法列表。始终包括顺向集选")
+    p.add_argument("--axes", help="V2 指定单批 Pareto 指标名，以逗号分隔")
+    study = p.add_mutually_exclusive_group()
+    study.add_argument("--repeat", type=int, help="V2 连续种子重复评测次数")
+    study.add_argument("--suite", action="store_true", help="V2 重跑 152 批固定验证集")
+    p.add_argument("--suite-cars", type=int, help="仅重跑指定梯数的固定验证批次")
     p.add_argument("--csv", type=Path)
     p.add_argument("--data-dir", type=Path, help="s16 离线读取两个指定工作簿")
     p.add_argument("--count", type=int, default=200)
@@ -49,8 +59,26 @@ def main(argv=None):
         if args.task == "serve":
             from openlift.server import serve
 
-            serve(reg, args.port, not args.no_open and (args.open or getattr(sys, "frozen", False)))
+            serve(
+                reg,
+                args.port,
+                not args.no_open and (args.open or getattr(sys, "frozen", False)),
+                args.research_page,
+            )
             return 0
+        if args.task == "research":
+            from openlift.research_runner import cli
+
+            return cli(args, reg)
+        if (
+            args.policies
+            or args.axes
+            or args.repeat is not None
+            or args.suite
+            or args.suite_cars is not None
+            or args.scene in ("lunch", "stress")
+        ):
+            p.error("这些选项只用于 research。原 score 仍采用 V1.0。")
         b = Building(**{k: getattr(args, k) for k in asdict(Building())})
         if args.task == "test":
             result = acceptance(b, policy, reg)

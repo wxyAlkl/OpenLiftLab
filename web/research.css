@@ -1,0 +1,464 @@
+#dashboard {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 2px;
+}
+.filters2,
+.bar,
+.tools,
+.axes,
+.seg,
+#legend,
+.runline,
+#methods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.inlineFilter,
+#focus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  margin: 0;
+}
+#filter,
+#focus {
+  width: auto;
+  margin: 0;
+  max-width: 230px;
+}
+.seg {
+  border: 1px solid #dbe4f0;
+  background: #e5ecf7;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+.seg button {
+  background: none;
+  color: #506b8b;
+  border: 0;
+  height: 30px;
+}
+.seg .current {
+  background: white;
+  color: #205fdf;
+  font-weight: 650;
+  box-shadow: 0 1px 3px #2138581c;
+}
+#newBatch {
+  height: 37px;
+}
+#lab2 {
+  margin-bottom: 16px;
+}
+.formgrid {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(5, minmax(85px, 1fr));
+  gap: 0 12px;
+}
+#lab2 details {
+  margin: 10px 0;
+}
+#lab2 label {
+  font-size: 13px;
+}
+#methods {
+  margin: 18px 0;
+}
+#methods label {
+  border: 1px solid var(--line);
+  padding: 6px 11px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+#methods label:has(:checked) {
+  color: #154dc0;
+  background: #f0f6ff;
+  border-color: #acc7fc;
+}
+#methods input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #205fdf;
+}
+.runline {
+  background: #204981;
+  color: white;
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+.runline button {
+  color: #123357;
+}
+#layout2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.statbar {
+  display: grid;
+  grid-template-columns: 1.2fr 1.14fr 1fr 1.15fr;
+  padding: 19px 0;
+}
+.statbar > div {
+  padding: 0 22px;
+  border-right: 1px solid var(--line);
+}
+.statbar > div:last-child {
+  border-right: 0;
+}
+.statbar b {
+  font:
+    650 27px/1.55 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: -0.8px;
+  display: block;
+  color: #15304c;
+}
+.statbar > div:nth-child(2) b {
+  color: #1e5fde;
+}
+.statbar > div:last-child b {
+  color: #007969;
+}
+.statbar span {
+  font-size: 13px;
+  color: #5e7691;
+}
+#context {
+  margin: -6px 3px -3px;
+}
+#hover {
+  margin: 10px 0;
+  padding: 9px 12px;
+  min-height: 38px;
+}
+.axes {
+  align-items: flex-end;
+  gap: 10px;
+  margin: 2px 0 6px;
+}
+.axes label {
+  flex: 1;
+  min-width: 90px;
+}
+.axes select {
+  font-size: 13px;
+  padding: 0 6px;
+  width: 100%;
+}
+#plot,
+#curve {
+  width: 100%;
+  min-width: 0;
+}
+#plot svg,
+#curve svg {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+}
+#plot text,
+#curve text {
+  font:
+    12px 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  fill: #516a87;
+}
+#plot .ptName {
+  font-size: 12.6px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+#plot .node {
+  cursor: pointer;
+  outline: none;
+}
+#plot .node:focus circle,
+#plot .node:hover circle {
+  stroke: #1f62eb;
+  stroke-width: 3;
+}
+#legend {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 17px;
+}
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.keyDot,
+.greyDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #008778;
+}
+.greyDot {
+  background: #90a5bc;
+}
+.dotted {
+  border-bottom: 2px dashed #27928a;
+  width: 20px;
+}
+#ranking {
+  margin-top: 13px;
+}
+#ranking td,
+#ranking th {
+  padding: 13px 9px;
+}
+#ranking td:first-child {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#ranking td:first-child button,
+#matrix button {
+  padding: 0;
+  height: auto;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+}
+#ranking tr[data-select] {
+  cursor: pointer;
+}
+#ranking .selected td {
+  background: #eff5ff;
+}
+#ranking tr[data-select]:hover td {
+  background: #f2f6fb;
+}
+#ranking tr.selected td:first-child {
+  color: #155bdc;
+  font-weight: 600;
+}
+#ranking .rankNum {
+  font: 500 12px 'Segoe UI';
+  color: #6a829d;
+}
+#ranking .mark {
+  font-size: 11.5px;
+  background: #ddf6ef;
+  color: #006e61;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+#ranking .ci {
+  font-size: 12px;
+}
+#finding {
+  background: #f5f8fc;
+  border: 1px solid #e4ebf3;
+  padding: 11px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #34506c;
+  margin-top: 11px;
+  line-height: 1.8;
+}
+#finding b {
+  color: #163855;
+}
+.detail table {
+  margin: 14px 0 6px;
+}
+.detail table td,
+.detail table th {
+  padding: 10px 13px;
+}
+.detail > p,
+.detail details p,
+#curveGrid p {
+  color: #516a87;
+  font-size: 13px;
+}
+.detail > p.muted,
+#metricNote {
+  font-size: 12px;
+  margin: 7px 0 0;
+}
+#matrix button {
+  color: #1c55b9;
+}
+#matrix td.top {
+  background: #e6f8f3;
+  color: #007764;
+  font-weight: 600;
+}
+#metricTable .smallbar {
+  height: 7px;
+  background: #ebf1f8;
+  min-width: 78px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-right: 12px;
+  overflow: hidden;
+}
+.smallbar i {
+  background: #326cec;
+  height: 100%;
+  display: block;
+  border-radius: 3px;
+}
+#curveGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin: 8px 0 18px;
+}
+#curveGrid > div {
+  min-width: 0;
+}
+#curveChoice {
+  max-width: 240px;
+  display: inline;
+  margin: 0 8px;
+}
+#curveGrid input {
+  height: 16px;
+  accent-color: var(--blue);
+}
+#curveRead {
+  margin: 5px 0 0;
+}
+.detail details {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.detail details summary {
+  color: #245492;
+  font-weight: 600;
+}
+#provenance {
+  word-break: break-all;
+}
+#error {
+  max-height: 40vh;
+  overflow: auto;
+}
+@media (max-width: 1120px) {
+  #layout2 {
+    grid-template-columns: 1fr;
+  }
+  #plot svg {
+    max-height: 390px;
+  }
+  .statbar > div {
+    padding: 0 14px;
+  }
+  .statbar b {
+    font-size: 24px;
+  }
+  #ranking td,
+  #ranking th {
+    padding: 10px;
+  }
+  .formgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .statbar {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px 0;
+  }
+  #curveGrid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .statbar b {
+    font-size: 21px;
+  }
+  .statbar > div:nth-child(2) {
+    border: 0;
+  }
+  .formgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #plot text,
+  #curve text {
+    font-size: 14px;
+  }
+  #filterbox {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 540px) {
+  #dashboard,
+  #layout2 {
+    gap: 11px;
+  }
+  .statbar > div {
+    padding: 0 10px;
+  }
+  .statbar small {
+    font-size: 11px;
+  }
+  .statbar span {
+    font-size: 12px;
+  }
+  .seg button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .axes {
+    gap: 5px;
+  }
+  .axes select {
+    font-size: 11px;
+  }
+  #ranking td,
+  #ranking th {
+    padding: 10px 6px;
+  }
+  #plot text,
+  #curve text {
+    font-size: 16px;
+  }
+  #plot .ptName {
+    font-size: 15.5px;
+  }
+  #legend {
+    gap: 8px;
+    font-size: 11px;
+  }
+  #ranking .ci {
+    font-size: 11px;
+  }
+  .detail table td,
+  .detail table th {
+    padding: 9px 7px;
+  }
+  #methods label {
+    padding: 5px 7px;
+  }
+  #filter {
+    max-width: 213px;
+  }
+  #context {
+    margin: 0 2px;
+  }
+}

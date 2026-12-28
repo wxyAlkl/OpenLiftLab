@@ -52,6 +52,21 @@ def read_model(path=DEFAULT, data=None):
     return model
 
 
+def same_estimate(model, other):
+    """Tolerate only floating-point roundoff from other libm/CPython builds."""
+    if isinstance(model, dict):
+        return (
+            isinstance(other, dict)
+            and model.keys() == other.keys()
+            and all(same_estimate(v, other[k]) for k, v in model.items())
+        )
+    if isinstance(model, float):
+        return isinstance(other, (float, int)) and math.isclose(
+            model, other, rel_tol=1e-11, abs_tol=1e-12
+        )
+    return model == other
+
+
 def verify_design(rows, split):
     specs = list(design(split))
     if len(rows) != len(specs) or len({r["signature"] for r in rows}) != len(rows):
@@ -121,6 +136,13 @@ def average_arms(obj):
 def fit(rows, digest):
     # Enforce the split even if the function is invoked outside the CLI.
     verify_design(rows, "fit")
+    return _estimate(rows, digest)
+
+
+def _estimate(rows, digest):
+    """Estimator shared with resampling. Never permit test rows, even in a bootstrap."""
+    if any(row["split"] != "fit" for row in rows):
+        raise ValueError("拟合只能使用校准样本")
     diffs = {k: [] for k in KEYS}
     for row in rows:
         ref = row["runs"][BASE]

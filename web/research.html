@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenLiftLab 2.0 科研评测</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/lab.css" />
+    <link rel="stylesheet" href="/research.css" />
+    <script defer src="/research.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap navrow">
+        <a class="brand" href="/"><img src="/icon.svg" alt="" />OpenLift<span>Lab</span></a>
+        <nav>
+          <a href="/#lab">群控实验</a><a href="/#test">单梯验收</a><a href="/#grade">评分 V1</a
+          ><a href="/research.html" class="active">科研 V2</a><a href="/#code">接入算法</a>
+        </nav>
+        <span class="network"><i></i> <span id="modeText">本机实验室</span></span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1>群控科研评测</h1>
+          <span class="badge">V2.0</span>
+        </div>
+        <div class="tools">
+          <a id="csvAll" class="btn" href="/download/v2-study">下载实验数据</a
+          ><button id="newBatch" class="primary">＋ 新建算法对照</button>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <form id="lab2" class="panel" hidden>
+        <div class="bar">
+          <h2>同一份名单，正常与检修各跑一遍</h2>
+          <button type="button" id="hideForm">收起</button>
+        </div>
+        <div class="formgrid">
+          <label
+            >客流<select id="scene">
+              <option value="pulse">五波突发</option>
+              <option value="up">上行高峰</option>
+              <option value="down">下行高峰</option>
+              <option value="lunch">午间餐厅</option>
+              <option value="mixed">层间混合</option>
+              <option value="stress">持续过载</option>
+              <option value="s16">S16 调查分布重建</option>
+              <option value="csv">本地逐人 CSV</option>
+            </select></label
+          >
+          <label
+            >电梯数<input type="number" id="cars" min="1" max="128" value="3" required
+          /></label>
+          <label
+            >楼层数<input type="number" id="floors" min="2" max="500" value="10" required
+          /></label>
+          <label
+            >乘客数<input type="number" id="count" min="1" max="20000" value="120" required
+          /></label>
+          <label
+            >时段 / s<input type="number" id="duration" min="1" max="604800" value="360" required
+          /></label>
+          <label>种子<input type="number" id="seed" min="0" value="25" required /></label>
+        </div>
+        <label id="upload" hidden
+          >选择逐人 CSV，字段为 time_s,origin,destination,kg<input
+            type="file"
+            id="csv"
+            accept=".csv,text/csv"
+        /></label>
+        <p id="sourceHint" class="muted"></p>
+        <details>
+          <summary>运动与门机参数</summary>
+          <div class="formgrid">
+            <label>起始层<input type="number" id="start" min="1" value="1" required /></label>
+            <label
+              >载重 / kg<input type="number" id="capacity" min="1" value="800" required
+            /></label>
+            <label
+              >速度 / m/s<input
+                type="number"
+                id="speed"
+                min=".1"
+                max="30"
+                step=".01"
+                value="2.5"
+                required
+            /></label>
+            <label
+              >加速度 / m/s²<input
+                type="number"
+                id="accel"
+                min=".1"
+                max="6"
+                step=".01"
+                value="1.2"
+                required
+            /></label>
+            <label
+              >层高 / m<input
+                type="number"
+                id="height"
+                min="2"
+                max="12"
+                step=".01"
+                value="3.42"
+                required
+            /></label>
+            <label
+              >门机单程 / s<input
+                type="number"
+                id="door_time"
+                min=".2"
+                max="8"
+                step=".01"
+                value=".85"
+                required
+            /></label>
+            <label
+              >门停 / s<input
+                type="number"
+                id="dwell"
+                min=".5"
+                max="30"
+                step=".05"
+                value="2.2"
+                required
+            /></label>
+          </div>
+        </details>
+        <div id="methods"></div>
+        <div class="bar">
+          <small id="customHint"
+            >顺向集选固定为基准。使用 --plugin 或 --program 启动可加载自己的算法。</small
+          ><button id="run" class="primary">开始 V2 评测</button>
+        </div>
+      </form>
+      <div class="runline" id="progress2" hidden>
+        <strong id="message"></strong><button id="cancel">取消试验</button>
+      </div>
+      <section id="dashboard" hidden>
+        <div class="bar filters2">
+          <div class="seg">
+            <button data-set="published" class="current">独立验证</button
+            ><button data-set="plugins" id="plugins" hidden>三梯扩展</button
+            ><button data-set="live" id="liveTab" hidden>本轮对照</button>
+          </div>
+          <div class="tools">
+            <label class="inlineFilter" id="filterbox"
+              >样本范围<select id="filter" aria-label="样本范围"></select></label
+            ><a class="btn" id="download" href="/download/v2" hidden>下载本轮报告 ZIP</a>
+          </div>
+        </div>
+        <div class="panel statbar" id="summary"></div>
+        <p id="context" class="muted"></p>
+        <div id="layout2">
+          <article class="panel">
+            <div class="bar">
+              <h2><i class="signal"></i>Pareto 前沿</h2>
+              <button id="defaultAxes" class="light">复位坐标</button>
+            </div>
+            <div class="axes">
+              <label>横轴<select id="xAxis"></select></label
+              ><label>纵轴<select id="yAxis"></select></label>
+              <label>第三目标<select id="zAxis"></select></label>
+            </div>
+            <div id="plot"></div>
+            <div id="legend">
+              <span><b class="keyDot"></b>所选目标前沿</span
+              ><span><b class="greyDot"></b>被支配</span
+              ><span><b class="dotted"></b>二维投影前沿</span>
+            </div>
+            <p id="hover" class="info"></p>
+            <small id="coordinateNote"></small>
+          </article>
+          <article class="panel">
+            <div class="bar">
+              <h2><i class="signal"></i>成绩与取舍</h2>
+              <button id="export" class="light">导出当前排名</button>
+            </div>
+            <div class="tableWrap"><table id="ranking"></table></div>
+            <p class="muted" id="tableNote"></p>
+            <div id="finding"></div>
+          </article>
+        </div>
+        <article class="panel detail">
+          <div class="bar">
+            <h2><i class="signal"></i>指标明细</h2>
+            <select id="focus" aria-label="查看策略"></select>
+          </div>
+          <div class="tableWrap"><table id="metricTable"></table></div>
+          <p class="muted" id="metricNote"></p>
+          <div id="runtime" class="muted"></div>
+        </article>
+        <article class="panel detail" id="matrixPanel">
+          <div class="bar">
+            <h2><i class="signal"></i>分场景表现</h2>
+            <small>按场景切换可查看局部前沿</small>
+          </div>
+          <div class="tableWrap"><table id="matrix"></table></div>
+        </article>
+        <article class="panel detail">
+          <div class="bar">
+            <h2><i class="signal"></i>曲线与权重</h2>
+            <small>只使用 180 批校准样本</small>
+          </div>
+          <div id="curveGrid">
+            <div>
+              <label>观察指标<select id="curveChoice"></select></label>
+              <div id="curve"></div>
+              <label id="sliderText" for="change"></label
+              ><input id="change" type="range" min="0" max="200" step="1" value="100" />
+              <p class="muted" id="curveRead"></p>
+            </div>
+            <div>
+              <p>
+                除决策时延外，先比较同一名单下的指标与顺向集选。蓝线使用冻结斜率，虚线使用单位斜率。基准比值等于
+                1 时获得该项一半的分数。
+              </p>
+              <p>
+                每批先算正常和检修成绩，分别占 90% 和 10%。单人最长候梯超过 120
+                秒后连续扣分。未完成运送、非法动作或控制器错误导致该批无效，计零分并退出排名。
+              </p>
+              <p>
+                先验与数据权重按 70% 和 30%
+                混合。数据权重衡量能否区分控制器及与其他指标的信息重复程度。决策时延采用 50 ms
+                预算，固定占 5 分。
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>查看校准区间和曲线斜率</summary>
+            <div class="tableWrap"><table id="params"></table></div>
+            <p class="muted">
+              每个规模与场景内按客流种子成对重抽 300 次，给出 95%
+              百分位区间。区间只描述本样本下的估计波动。
+            </p>
+          </details>
+          <details id="sensPanel">
+            <summary>查看综合排名对权重和曲线的敏感性</summary>
+            <div class="tableWrap"><table id="sensitivity"></table></div>
+          </details>
+        </article>
+        <article class="panel detail">
+          <h2>如何读这些结果</h2>
+          <p>
+            三项成本都越低越好。一个策略若在所选目标上都不比另一策略差，且至少一项更好，就支配另一策略。加入第三个目标后，二维图上看似落后的点也可能处在前沿。点选策略查看具体比较。
+          </p>
+          <p>
+            相对评分适合在相同版本、设备、负载与种子下比较。基准通常接近 52.5 分。V1.0
+            继续在原入口独立运行，两个版本的总分不能直接换算。时间测量受机器和通信开销影响。此平台没有提供防作弊沙箱或实梯认证。
+          </p>
+          <p id="provenance" class="muted"></p>
+          <a
+            href="https://github.com/wxyAlkl/OpenLiftLab/blob/v2.0.0/docs/RESEARCH.md"
+            target="_blank"
+            rel="noopener"
+            >阅读完整方法、复现命令和适用边界 ↗</a
+          >
+        </article>
+      </section>
+      <footer>
+        <span>OpenLiftLab 2.0　可复现的群控算法实验</span
+        ><a href="https://github.com/wxyAlkl/OpenLiftLab" target="_blank" rel="noopener"
+          >GitHub 源码 ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
