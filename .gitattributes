@@ -1,0 +1,6 @@
+# Keep research inputs/checksums and the release source stable across clones.
+*.jsonl text eol=lf
+*.json text eol=lf
+*.csv -text
+*.png binary
+*.zip binary
