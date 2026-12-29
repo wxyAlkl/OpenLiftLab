@@ -259,7 +259,7 @@
     }
   },
   "test_sha256": "6f4bafd9cb96b1518eb1a859571dca83b02e2c0f8d1d61636c30ba4747e8c415",
-  "protocol_sha256": "8fca04c83c7b6922edfd15d5aba66c75c53ee0726d29400a97d0a05235f623ac",
+  "protocol_sha256": "6657b564181e19c8846f95e138cb7a3ec935bf53d3f37420009fa4dbeb108052",
   "bootstrap": 2000,
   "calibration": {
     "batches": 180,

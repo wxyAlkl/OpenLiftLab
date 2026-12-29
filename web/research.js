@@ -33,7 +33,6 @@ let data,
   order,
   axes,
   dominated,
-  source,
   timer;
 const BASE = 'collective',
   unit = (k) => data.metrics[k][1],
@@ -63,17 +62,6 @@ function problem(e) {
 }
 function list(k = active) {
   active = k;
-  source = k === 'plugins' ? data.plugins : data;
-  if (k !== 'live') {
-    const pluginSet = k === 'plugins';
-    $('#csvAll').href = offline
-      ? 'https://github.com/wxyAlkl/OpenLiftLab/blob/v2.0.0/study/' +
-        (pluginSet ? 'external/matched.csv' : 'measurements.csv')
-      : pluginSet
-        ? '/download/v2-plugins'
-        : '/download/v2-study';
-    $('#csvAll').textContent = pluginSet ? '下载三梯扩展数据' : '下载实验数据';
-  }
   show('#csvAll', k !== 'live');
   all('[data-set]').forEach((b) => b.classList.toggle('current', b.dataset.set === k));
   show('#filterbox', k !== 'live');
@@ -82,8 +70,8 @@ function list(k = active) {
   show('#sensPanel', k !== 'live');
   if (k !== 'live') {
     const opt = { overall: '全部验证场景' };
-    for (const scene of Object.keys(source.by_scene)) opt['scene/' + scene] = data.scenes[scene];
-    for (const scale of Object.keys(source.by_scale))
+    for (const scene of Object.keys(data.by_scene)) opt['scene/' + scene] = data.scenes[scene];
+    for (const scale of Object.keys(data.by_scale))
       opt['scale/' + scale] = scale.replace('x', ' 梯 ') + ' 层';
     $('#filter').innerHTML = options(opt);
   }
@@ -91,7 +79,7 @@ function list(k = active) {
 }
 function switchSample() {
   const [field, v] = $('#filter').value.split('/');
-  board = active === 'live' ? live : !v ? source.overall : source['by_' + field][v];
+  board = active === 'live' ? live : !v ? data.overall : data['by_' + field][v];
   const s = board.scores;
   order = Object.keys(s).sort(
     (a, b) => Number(s[b].valid) - Number(s[a].valid) || s[b].score - s[a].score
@@ -107,9 +95,7 @@ function switchSample() {
         board.building.floors +
         ' 层　输入编号 ' +
         board.signature.slice(0, 16)
-      : (active === 'plugins'
-          ? '三梯扩展仅比较相同的三梯样本。MPC 插件没有参与拟合，决策时间包含进程通信。'
-          : '验证集与校准集使用不同的种子，S16 为调查分布重建。') +
+      : (data.presentation?.context || '验证集与校准集使用不同的种子，S16 为调查分布重建。') +
         ' 所有分数均按正常 90% 与检修 10% 合成。';
   $('#context').textContent = context;
   redraw();
@@ -317,14 +303,14 @@ function select(n) {
     : '';
 }
 function matrix() {
-  const rows = Object.entries(source.by_scene).map(([k, b]) => [
+  const rows = Object.entries(data.by_scene).map(([k, b]) => [
     '<button data-filter="scene/' + k + '">' + data.scenes[k] + '</button>',
     b.batches,
     ...order.map((n) => (b.scores[n].valid ? fmt(b.scores[n].score) : '未通过')),
   ]);
   tabulate('#matrix', ['客流', '批次', ...order.map(nameOf)], rows);
   all('#matrix tbody tr').forEach((tr, i) => {
-    const b = Object.values(source.by_scene)[i];
+    const b = Object.values(data.by_scene)[i];
     const best = b.scores[b.ranking[0]].score;
     order.forEach((n, j) => {
       if (b.scores[n].valid && best - b.scores[n].score < 0.01)
@@ -344,7 +330,7 @@ function sensitive() {
   tabulate(
     '#sensitivity',
     ['全部场景', ...order.map(nameOf)],
-    Object.entries(source.sensitivity).map(([k, s]) => [
+    Object.entries(data.sensitivity).map(([k, s]) => [
       types[k],
       ...order.map((n) => fmt(s.scores[n])),
     ])
@@ -730,16 +716,32 @@ async function submit(e) {
 }
 async function init() {
   data = offline ? window.OPENLIFT_STUDY : await request('/api/v2/validation');
-  show('#plugins', !!data.plugins);
   controls();
   list();
   show('#dashboard', true);
   if (offline) {
     show('#newBatch', false);
     $('#modeText').textContent = '离线验证报告';
-    $('#csvAll').href = 'https://github.com/wxyAlkl/OpenLiftLab/blob/v2.0.0/study/measurements.csv';
+    const presentation = data.presentation || {};
+    $('#csvAll').href =
+      presentation.csv ||
+      'https://github.com/wxyAlkl/OpenLiftLab/blob/v2.0.1/study/measurements.csv';
+    if (presentation.title) {
+      document.title = presentation.title;
+      $('h1').textContent = presentation.title;
+      $('[data-set="published"]').textContent = '验证结果';
+    }
+    if (presentation.brand) {
+      $('.brand').textContent = presentation.brand;
+      $('#modeText').textContent = '独立对照报告';
+      $('footer span').textContent = '使用 OpenLiftLab 2.0 评测标准';
+    }
+    if (presentation.project) {
+      $('footer a').href = presentation.project;
+      $('footer a').textContent = '项目与复现材料 ↗';
+    }
     $('nav').hidden = true;
-    $('.brand').href = 'https://github.com/wxyAlkl/OpenLiftLab';
+    $('.brand').href = presentation.project || 'https://github.com/wxyAlkl/OpenLiftLab';
     return;
   }
   const meta = await request('/api/meta');

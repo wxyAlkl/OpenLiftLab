@@ -305,8 +305,11 @@ class Frozen(unittest.TestCase):
         self.assertEqual(actual["front"], file["overall"]["front"])
         for n, s in actual["scores"].items():
             self.assertAlmostEqual(s["score"], file["overall"]["scores"][n]["score"])
-        self.assertEqual(file["plugins"]["overall"]["batches"], 56)
-        self.assertEqual(len({row["signature"] for row in records("external/plugins")}), 56)
+        self.assertNotIn("plugins", file)
+        self.assertEqual(set(file["overall"]["scores"]), set(POLICIES))
+        self.assertEqual(file["overall"]["batches"], 152)
+        for view in [*file["by_scene"].values(), *file["by_scale"].values()]:
+            self.assertEqual(set(view["scores"]), set(POLICIES))
 
 
 if __name__ == "__main__":

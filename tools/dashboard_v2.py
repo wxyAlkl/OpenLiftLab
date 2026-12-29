@@ -12,14 +12,12 @@ WEB = ROOT / "web"
 
 
 def build(folder, out):
-    from openlift.research import panel, long_csv, to_json
-    from openlift.research_scoring import file_digest, read_model, verify_design
+    from openlift.research import to_json
+    from openlift.research_cases import POLICIES
+    from openlift.research_scoring import file_digest, read_model
 
     def read(p):
         return json.loads((folder / p).read_text(encoding="utf-8"))
-
-    def lines(p):
-        return [json.loads(t) for t in (folder / p).read_text(encoding="utf-8").splitlines()]
 
     model = read_model(folder / "model.json", folder / "fit.jsonl")
     obj = read("validation.json")
@@ -31,33 +29,21 @@ def build(folder, out):
     ):
         raise ValueError("study manifest mismatch")
     obj["stability"] = stability
-    extra = folder / "external" / "plugins.jsonl"
-    if extra.is_file():
-        rows = lines("test.jsonl")
-        verify_design(rows, "test")
-        pool = [row for row in rows if row["cars"] == 3]
-        plugins = lines("external/plugins.jsonl")
-        for row, p in zip(pool, plugins, strict=True):
-            if (
-                p["signature"] != row["signature"]
-                or p["seed"] != row["seed"]
-                or set(p["extra"]) != {"mpc", "peak"}
-            ):
-                raise ValueError("plugin input mismatch")
-            for pair in p["extra"].values():
-                for arm, r in pair.items():
-                    if r["valid"] and (
-                        r["total"] != r["done"]
-                        or r["done"] != row["count"]
-                        or r["deadline"] != row["runs"]["collective"][arm]["deadline"]
-                    ):
-                        raise ValueError("invalid plugin run")
-            row["runs"].update(p["extra"])
-        obj["plugins"] = panel(pool, model)
-        (folder / "external" / "plugin_summary.json").write_bytes(to_json(obj["plugins"]))
-        (folder / "external" / "matched.csv").write_bytes(long_csv(pool, model))
-        obj["policies"].update(mpc="论文 MPC", peak="高峰 MPC")
+    # Only the platform's own registered validation set belongs in its distribution.
+    groups = [
+        obj["overall"],
+        obj["calibration"],
+        *obj["by_scene"].values(),
+        *obj["by_scale"].values(),
+    ]
+    if any(set(group["scores"]) != set(POLICIES) for group in groups) or "plugins" in obj:
+        raise ValueError("unexpected third-party dataset in platform validation")
     (folder / "dashboard.json").write_bytes(to_json(obj))
+    render_offline(obj, out)
+
+
+def render_offline(obj, out):
+    """Render an explicit study using our report UI, without modifying platform files."""
     html = (WEB / "research.html").read_text(encoding="utf-8")
     icon = "data:image/svg+xml;base64," + base64.b64encode((WEB / "icon.svg").read_bytes()).decode()
     html = html.replace("/icon.svg", icon)

@@ -17,7 +17,7 @@ def main():
         raise SystemExit("Build the executable on Windows.")
     work = BASE / "build"
     work.mkdir(exist_ok=True)
-    dest = BASE / "dist" / "v2.0.0"
+    dest = BASE / "dist" / "v2.0.1"
     dest.mkdir(parents=True, exist_ok=True)
     folder = dest / "OpenLiftLab"
     if folder.exists():
@@ -66,8 +66,6 @@ def main():
                 str(BASE / "study" / "dashboard.json") + ":study",
                 "--add-data",
                 str(BASE / "study" / "measurements.csv") + ":study",
-                "--add-data",
-                str(BASE / "study" / "external" / "matched.csv") + ":study/external",
                 "--hidden-import",
                 "statistics",
                 "--hidden-import",

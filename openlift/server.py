@@ -321,13 +321,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(f.read_bytes(), TYPES[f.suffix])
         if p == "/api/state":
             return self.respond(lab.state())
-        if p == "/download/v2-plugins":
-            f = WEB.parent / "study" / "external" / "matched.csv"
-            if not f.is_file():
-                return self.send_error(404)
-            return self.respond(
-                f.read_bytes(), "text/csv; charset=utf-8", filename="OpenLiftLab-2.0-three-car.csv"
-            )
         if p == "/api/v2/job":
             return self.respond(lab.research.job)
         if p in ("/api/v2/validation", "/download/v2-study"):
